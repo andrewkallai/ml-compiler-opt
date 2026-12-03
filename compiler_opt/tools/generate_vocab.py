@@ -175,6 +175,7 @@ def main(_) -> None:
   dataset = dataset.map(parser_fn, num_parallel_calls=tf.data.AUTOTUNE)
   data_list = np.array(list(dataset.as_numpy_iterator()), dtype=object)
   data_list = data_list.swapaxes(0, 1)
+  # rng = np.random.default_rng(seed=42)
   rng = np.random.default_rng()
 
   with mp.Pool(_PARALLELISM.value) as pool:
@@ -187,4 +188,6 @@ def main(_) -> None:
 
 
 if __name__ == '__main__':
+  tf.keras.utils.set_random_seed(42)
+  tf.config.experimental.enable_op_determinism()
   app.run(main)

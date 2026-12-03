@@ -168,6 +168,21 @@ def add_feature_list(seq_example: tf.train.SequenceExample,
     add_function(seq_example, feature, feature_name)
 
 
+def _filter_ppo_observation(time_step):
+    extra_features = {
+        'is_callee_avail_external',
+        'is_caller_avail_external',
+        'inlining_default',
+    }
+
+    observation = {
+        key: value
+        for key, value in time_step.observation.items()
+        if key not in extra_features
+    }
+
+    return time_step._replace(observation=observation)
+
 def policy_action_wrapper(tf_policy) -> Callable[[Any], np.ndarray]:
   """Return a wrapper for a loaded policy action.
 
@@ -181,8 +196,19 @@ def policy_action_wrapper(tf_policy) -> Callable[[Any], np.ndarray]:
     wrap_function: function mapping a state to an np.array action.
   """
 
-  def wrap_function(*args, **kwargs):
-    return np.array(tf_policy.action(*args, **kwargs).action)
+  # def wrap_function(*args, **kwargs):
+  #   state = _filter_ppo_observation(state)
+  #   return np.array(tf_policy.action(state, *args, **kwargs).action)
+
+  # return wrap_function
+  def wrap_function(time_step, *args, **kwargs):
+      filtered_time_step = _filter_ppo_observation(time_step)
+
+      return np.array(
+          tf_policy.action(
+              filtered_time_step, *args, **kwargs
+          ).action
+      )
 
   return wrap_function
 
@@ -202,8 +228,18 @@ def policy_distr_wrapper(
     wrap_function: function mapping a state to a distribution over all actions.
   """
 
-  def wrap_function(*args, **kwargs) -> policy_step.PolicyStep:
-    return tf_policy.distribution(*args, **kwargs)
+  # def wrap_function(*args, **kwargs) -> policy_step.PolicyStep:
+  #   state = _filter_ppo_observation(state)
+  #   return tf_policy.distribution(state, *args, **kwargs)
+
+  # return wrap_function
+
+  def wrap_function(time_step, *args, **kwargs):
+      filtered_time_step = _filter_ppo_observation(time_step)
+
+      return tf_policy.distribution(
+          filtered_time_step, *args, **kwargs
+      )
 
   return wrap_function
 
@@ -368,7 +404,8 @@ class ModuleExplorer:
     self._explore_on_features = explore_on_features
     logging.info('Reward key in exploration worker: %s', self._reward_key)
 
-    self._rng = np.random.default_rng()
+    self._rng = np.random.default_rng(seed=42)
+    # self._rng = np.random.default_rng()
 
   def compile_module(
       self,

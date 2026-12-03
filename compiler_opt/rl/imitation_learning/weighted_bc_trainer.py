@@ -84,4 +84,6 @@ def main(_):
 
 
 if __name__ == '__main__':
+  tf.keras.utils.set_random_seed(42)
+  tf.config.experimental.enable_op_determinism()
   app.run(main)

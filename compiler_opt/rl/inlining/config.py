@@ -63,6 +63,7 @@ def get_inlining_signature_spec(ir2vec_vocab_path: str | None = None):
           'indirect_call_penalty',
           'jump_table_penalty',
           'case_cluster_penalty',
+          'switch_default_dest_penalty',
           'switch_penalty',
           'unsimplified_common_instructions',
           'num_loops',
